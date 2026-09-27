@@ -55,19 +55,25 @@ RNAelem MCP provides both command-line scripts and MCP server integration for RN
 - C++ compiler with C++14 support
 - System packages: pkg-config, freetype2-dev
 
-### Create Environment
+### Quick Setup
+
+The easiest way to set up the environment is using the provided setup script:
 
 ```bash
-# Navigate to the MCP directory
-cd /home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/rnaelem_mcp
+cd rnaelem_mcp
+bash quick_setup.sh
+```
 
-# Create conda environment (use mamba if available)
+This will automatically create the environment and install all dependencies.
+
+### Manual Installation (Alternative)
+
+If you prefer manual installation:
+
+```bash
+# Create conda environment
 mamba create -p ./env python=3.10 -y
-# or: conda create -p ./env python=3.10 -y
-
-# Activate environment
 mamba activate ./env
-# or: conda activate ./env
 
 # Install Python dependencies
 pip install numpy scipy pandas scikit-learn loguru click tqdm
@@ -75,8 +81,8 @@ pip install numpy scipy pandas scikit-learn loguru click tqdm
 # Install MCP dependencies
 pip install fastmcp loguru --ignore-installed
 
-# Build RNAelem C++ binaries (already done during setup)
-# cd repo/RNAelem && ./waf configure --prefix=$HOME/local && ./waf build
+# Build RNAelem C++ binaries
+cd repo/RNAelem && ./waf configure --prefix=$HOME/local && ./waf build
 ```
 
 ### Verify Installation
