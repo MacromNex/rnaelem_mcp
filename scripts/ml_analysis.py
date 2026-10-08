@@ -299,7 +299,9 @@ def run_ml_analysis(
 
     # Save results
     results = {
-        "model": model,
+        # str(model) keeps the payload JSON-serializable for MCP transport; the
+        # fitted estimator object itself cannot cross the MCP boundary.
+        "model": str(model),
         "metrics": metrics,
         "feature_importance": feature_importance,
         "output_dir": str(output_dir),
