@@ -332,10 +332,10 @@ def main():
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument('--positive', '-p', required=True,
-                       help='Input FASTA file with positive sequences')
-    parser.add_argument('--negative', '-n',
-                       help='Input FASTA file with negative sequences (optional)')
+    parser.add_argument('--positive', '-p', required=True, nargs='+',
+                       help='One or more input FASTA files with positive sequences')
+    parser.add_argument('--negative', '-n', nargs='+',
+                       help='Input FASTA file(s) with negative sequences (optional)')
     parser.add_argument('--output', '-o', required=True,
                        help='Output directory')
     parser.add_argument('--config', '-c',
@@ -365,16 +365,40 @@ def main():
         "verbose": args.verbose
     })
 
+    positives = args.positive
+    negatives = args.negative or []
+
     # Run
     try:
+        # Batch mode: several positive datasets.
+        if len(positives) > 1:
+            outroot = Path(args.output)
+            results = []
+            for i, pos in enumerate(positives):
+                if len(negatives) == len(positives):
+                    neg = negatives[i]
+                elif len(negatives) == 1:
+                    neg = negatives[0]
+                else:
+                    neg = None
+                res = run_ml_analysis(pos, outroot / Path(pos).stem, neg, config=config)
+                results.append(res)
+                print(f"✅ {pos} -> {res['output_dir']}"
+                      f" (AUC {res['metrics']['auc']:.3f})")
+
+            print(f"✅ Batch ML analysis completed successfully!")
+            print(f"   Datasets processed: {len(results)}")
+            return {"results": results, "output_dir": str(outroot)}
+
+        # Single-dataset mode
+        negative = negatives[0] if negatives else None
         result = run_ml_analysis(
-            positive_file=args.positive,
+            positive_file=positives[0],
             output_dir=args.output,
-            negative_file=args.negative,
+            negative_file=negative,
             config=config
         )
 
-        # Print summary
         metrics = result["metrics"]
         metadata = result["metadata"]
         print(f"✅ ML analysis completed successfully!")

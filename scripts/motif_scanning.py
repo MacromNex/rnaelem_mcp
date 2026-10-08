@@ -220,12 +220,14 @@ def main():
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument('--input', '-i', required=True,
-                       help='Input FASTA file with sequences to scan')
+    parser.add_argument('--input', '-i', required=True, nargs='+',
+                       help='One or more input FASTA files with sequences to scan')
     parser.add_argument('--model', '-m', required=True,
                        help='Path to trained RNAelem model file (.model)')
     parser.add_argument('--output', '-o',
-                       help='Output file path')
+                       help='Output file path (single input)')
+    parser.add_argument('--outdir',
+                       help='Output directory; write one results file per input (batch)')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
     parser.add_argument('--threshold', '-t', type=float, default=0.5,
@@ -236,6 +238,9 @@ def main():
                        help='Verbose output')
 
     args = parser.parse_args()
+
+    if args.outdir and args.output:
+        parser.error("--outdir and --output are mutually exclusive")
 
     # Load config if provided
     config = {}
@@ -250,16 +255,46 @@ def main():
         "verbose": args.verbose
     })
 
+    inputs = args.input
+
     # Run
     try:
+        # Batch mode: explicit --outdir, or several inputs.
+        if args.outdir or len(inputs) > 1:
+            outdir = Path(args.outdir or args.output or "scan_out")
+            results, total, hits = [], 0, 0
+            for inp in inputs:
+                out_file = outdir / f"{Path(inp).stem}.{args.format}"
+                res = run_motif_scanning(inp, args.model, out_file, config=config)
+                results.append(res)
+                total += res["statistics"]["total_sequences"]
+                hits += res["statistics"]["sequences_with_motifs"]
+                print(f"✅ {inp} -> {out_file}"
+                      f" ({res['statistics']['sequences_with_motifs']} motifs)")
+
+            print(f"✅ Batch scan completed successfully!")
+            print(f"   Files processed: {len(results)}")
+            print(f"   Sequences processed: {total}")
+            print(f"   Sequences with motifs: {hits}")
+
+            return {
+                "results": results,
+                "output_dir": str(outdir),
+                "statistics": {
+                    "files": len(results),
+                    "total_sequences": total,
+                    "sequences_with_motifs": hits,
+                },
+            }
+
+        # Single-file mode
         result = run_motif_scanning(
-            input_file=args.input,
+            input_file=inputs[0],
             model_file=args.model,
             output_file=args.output,
             config=config
         )
 
-        # Print summary
         stats = result["statistics"]
         print(f"✅ Scan completed successfully!")
         print(f"   Sequences processed: {stats['total_sequences']}")

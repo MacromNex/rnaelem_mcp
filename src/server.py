@@ -381,11 +381,11 @@ def submit_batch_motif_scanning(
     return job_manager.submit_job(
         script_path=script_path,
         args={
-            "input_files": input_files,  # The job manager will handle the list appropriately
+            "input": input_files,          # -> --input a b (motif_scanning batch mode)
             "model": model_file,
             "threshold": threshold,
-            "output_format": output_format,
-            "output": output_dir,
+            "format": output_format,
+            "outdir": output_dir,
             "verbose": True
         },
         job_name=job_name or f"batch_scanning_{len(input_files)}_files"
@@ -425,9 +425,9 @@ def submit_batch_ml_analysis(
     return job_manager.submit_job(
         script_path=script_path,
         args={
-            "positive_files": positive_files,
-            "negative_files": negative_files,
-            "model_type": model_type,
+            "positive": positive_files,     # -> --positive a b (ml_analysis batch mode)
+            "negative": negative_files,
+            "model-type": model_type,
             "output": output_dir,
             "verbose": True
         },

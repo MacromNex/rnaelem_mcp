@@ -110,7 +110,7 @@ class JobManager:
 
                 # Set output paths for structured output
                 output_file = job_dir / "output.json"
-                if "output_dir" not in args and "output" not in args:
+                if not ({"output_dir", "output", "outdir"} & set(args)):
                     cmd.extend(["--output", str(job_dir)])
 
                 # Run script
