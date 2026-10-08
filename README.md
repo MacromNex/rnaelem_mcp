@@ -542,12 +542,14 @@ Use get_job_log with job_id "<job_id>" and tail 100 to see error details
 
 **Problem:** FASTA format errors
 ```bash
-# Validate file format
+# Validate file format (stdlib only - no biopython needed)
 python -c "
-from Bio import SeqIO
+from pathlib import Path
 try:
-    records = list(SeqIO.parse('examples/data/positive.fa', 'fasta'))
-    print(f'✅ Found {len(records)} sequences')
+    lines = Path('examples/data/positive.fa').read_text().splitlines()
+    headers = [l for l in lines if l.startswith('>')]
+    assert headers, 'no FASTA headers found'
+    print(f'✅ Found {len(headers)} sequences')
 except Exception as e:
     print(f'❌ FASTA error: {e}')
 "
