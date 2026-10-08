@@ -230,6 +230,11 @@ def run_ml_analysis(
     positive_file = Path(positive_file)
     output_dir = Path(output_dir)
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # run_command() reads the module-global DEFAULT_CONFIG for tracing;
+    # mirror the resolved config so --verbose/-v actually takes effect.
+    for _k in DEFAULT_CONFIG:
+        if _k in config:
+            DEFAULT_CONFIG[_k] = config[_k]
 
     # Validation
     if not positive_file.exists():

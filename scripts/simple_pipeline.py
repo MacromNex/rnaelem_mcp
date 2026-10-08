@@ -137,6 +137,11 @@ def run_simple_pipeline(
     pattern_file = Path(pattern_file)
     output_dir = Path(output_dir)
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # run_command() reads the module-global DEFAULT_CONFIG for tracing;
+    # mirror the resolved config so --verbose/-v actually takes effect.
+    for _k in DEFAULT_CONFIG:
+        if _k in config:
+            DEFAULT_CONFIG[_k] = config[_k]
 
     # Validation
     validate_input_files(input_file, pattern_file)

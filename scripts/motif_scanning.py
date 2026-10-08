@@ -142,6 +142,11 @@ def run_motif_scanning(
     input_file = Path(input_file)
     model_file = Path(model_file)
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # run_command() reads the module-global DEFAULT_CONFIG for tracing;
+    # mirror the resolved config so --verbose/-v actually takes effect.
+    for _k in DEFAULT_CONFIG:
+        if _k in config:
+            DEFAULT_CONFIG[_k] = config[_k]
 
     # Validation
     if not input_file.exists():
