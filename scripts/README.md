@@ -24,7 +24,10 @@ All scripts use only:
 - **External Tools**: RNAelem suite (elem, dishuffle.py, kmer-psp.py)
 - **ML Script Only**: numpy, pandas, sklearn (all common packages)
 
-**No repo dependencies**: All scripts are independent of the original RNAelem repository code.
+**No repo source dependencies**: the scripts do not import the original
+RNAelem repository's Python/C++ sources. They *do* require the RNAelem CLI
+tools (`elem`, `kmer-psp.py`, `dishuffle.py`) and the compiled `RNAelem`
+binary to be installed and on `PATH`.
 
 ## Usage
 
