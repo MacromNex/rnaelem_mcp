@@ -329,9 +329,9 @@ def submit_ml_analysis(
         args={
             "positive": positive_file,
             "negative": negative_file,
-            "model_type": model_type,
-            "test_size": test_size,
-            "n_estimators": n_estimators,
+            "model-type": model_type,      # ml_analysis.py uses dashed options
+            "test-size": test_size,
+            "n-estimators": n_estimators,
             "output": output_dir,
             "verbose": True
         },

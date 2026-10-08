@@ -342,6 +342,10 @@ def main():
                        help='Config file (JSON)')
     parser.add_argument('--model-type', '-t', choices=['random_forest', 'gradient_boost'],
                        default='random_forest', help='Type of ML model to use')
+    parser.add_argument('--test-size', type=float, default=0.3,
+                       help='Train/test split ratio (default: 0.3)')
+    parser.add_argument('--n-estimators', type=int, default=100,
+                       help='Number of trees in the ensemble (default: 100)')
     parser.add_argument('--verbose', '-v', action='store_true',
                        help='Verbose output')
 
@@ -356,6 +360,8 @@ def main():
     # Override config with command line args
     config.update({
         "model_type": args.model_type,
+        "test_size": args.test_size,
+        "n_estimators": args.n_estimators,
         "verbose": args.verbose
     })
 
