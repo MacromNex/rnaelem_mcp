@@ -600,5 +600,5 @@ This MCP server implementation is provided under the same license terms as the o
 
 ## Credits
 
-Based on [RNAelem](https://github.com/fukunagatsu/RNAelem) by Fukunaga Lab.
+Based on [RNAelem](https://github.com/iyak/RNAelem) by Fukunaga Lab.
 MCP integration developed for NucleicMCP toolkit.
