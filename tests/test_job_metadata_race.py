@@ -1,4 +1,8 @@
-"""BUG-H: status polling must tolerate a partially written metadata.json."""
+"""BUG-H: status polling must never see a truncated metadata.json."""
+import json
+import threading
+import time
+
 from jobs.manager import JobManager
 
 
@@ -10,37 +14,39 @@ def test_load_metadata_tolerates_corrupt_file(tmp_path):
     assert jm._load_metadata("jobx") is None
 
 
-def test_save_metadata_is_atomic(tmp_path):
-    """After many rewrites a concurrent reader never sees a truncated file."""
-    import json
-    import threading
+def test_save_metadata_is_atomic_under_concurrent_read(tmp_path):
+    """A strict (non-retrying) reader must never observe a partial file.
+
+    The payload is large enough that an in-place truncate+write is reliably
+    caught; an atomic temp-file + os.replace never exposes a partial file.
+    """
     jm = JobManager(jobs_dir=tmp_path)
     jid = "jobz"
     (tmp_path / jid).mkdir()
+    payload = {"job_id": jid, "status": "running", "pad": "x" * 200_000}
+    jm._save_metadata(jid, payload)
+    meta = tmp_path / jid / "metadata.json"
+
     stop = threading.Event()
     errors = []
 
     def writer():
-        i = 0
         while not stop.is_set():
-            jm._save_metadata(jid, {"job_id": jid, "status": "running", "i": i})
-            i += 1
+            jm._save_metadata(jid, payload)
 
-    def reader():
+    def strict_reader():
         while not stop.is_set():
             try:
-                m = jm._load_metadata(jid)
-                if m is None:
-                    continue
-                assert m["job_id"] == jid
-            except Exception as e:  # noqa: BLE001
-                errors.append(e)
+                with open(meta) as f:          # strict: no retry, no tolerance
+                    json.load(f)
+            except Exception as e:              # noqa: BLE001
+                errors.append(repr(e))
+                return
 
-    ts = [threading.Thread(target=writer), threading.Thread(target=reader)]
+    ts = [threading.Thread(target=writer), threading.Thread(target=strict_reader)]
     for t in ts:
         t.start()
-    import time
-    time.sleep(1.5)
+    time.sleep(2.0)
     stop.set()
     for t in ts:
         t.join()
