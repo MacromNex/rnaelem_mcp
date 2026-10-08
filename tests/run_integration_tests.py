@@ -289,8 +289,10 @@ async def main():
 
     results = await runner.run_all_tests()
 
-    # Save detailed report
-    reports_dir = Path(__file__).parent.parent / "reports"
+    # Save detailed report into a runtime (gitignored) directory so a test
+    # run never mutates the tracked reports/ tree.
+    reports_dir = Path(__file__).parent.parent / "test_results"
+    reports_dir.mkdir(parents=True, exist_ok=True)
     runner.save_report(reports_dir / "step7_integration_detailed.json")
 
     # Generate markdown report
