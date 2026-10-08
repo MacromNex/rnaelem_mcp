@@ -52,6 +52,7 @@ class JobManager:
         self.jobs_dir = jobs_dir or Path(__file__).parent.parent.parent / "jobs"
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
         self._running_jobs: Dict[str, subprocess.Popen] = {}
+        self._cancelled: set = set()
 
     def submit_job(
         self,
@@ -127,7 +128,10 @@ class JobManager:
                     process.wait()
 
                 # Update status
-                if process.returncode == 0:
+                if job_id in self._cancelled:
+                    metadata["status"] = JobStatus.CANCELLED.value
+                    metadata["error"] = None
+                elif process.returncode == 0:
                     metadata["status"] = JobStatus.COMPLETED.value
                     # Try to collect results from script output
                     self._collect_job_results(job_id, job_dir, args)
@@ -141,9 +145,16 @@ class JobManager:
                 logger.error(f"Job {job_id} failed: {e}")
 
             finally:
+                # Never let a terminated process clobber a recorded cancellation.
+                current = self._load_metadata(job_id)
+                if (job_id in self._cancelled
+                        or (current and current.get("status") == JobStatus.CANCELLED.value)):
+                    metadata["status"] = JobStatus.CANCELLED.value
+                    metadata["error"] = None
                 metadata["completed_at"] = datetime.now().isoformat()
                 self._save_metadata(job_id, metadata)
                 self._running_jobs.pop(job_id, None)
+                self._cancelled.discard(job_id)
 
         thread = threading.Thread(target=run_job, daemon=True)
         thread.start()
@@ -269,16 +280,25 @@ class JobManager:
         }
 
     def cancel_job(self, job_id: str) -> Dict[str, Any]:
-        """Cancel a running job."""
-        if job_id in self._running_jobs:
-            self._running_jobs[job_id].terminate()
-            metadata = self._load_metadata(job_id)
-            metadata["status"] = JobStatus.CANCELLED.value
-            metadata["completed_at"] = datetime.now().isoformat()
-            self._save_metadata(job_id, metadata)
-            return {"status": "success", "message": f"Job {job_id} cancelled"}
+        """Cancel a running job and pin the terminal status to 'cancelled'."""
+        process = self._running_jobs.get(job_id)
+        if process is None:
+            return {"status": "error", "error": f"Job {job_id} not running"}
 
-        return {"status": "error", "error": f"Job {job_id} not running"}
+        self._cancelled.add(job_id)
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+        metadata = self._load_metadata(job_id) or {"job_id": job_id}
+        metadata["status"] = JobStatus.CANCELLED.value
+        metadata["error"] = None
+        metadata["completed_at"] = datetime.now().isoformat()
+        self._save_metadata(job_id, metadata)
+        return {"status": "success", "message": f"Job {job_id} cancelled"}
 
     def list_jobs(self, status: Optional[str] = None) -> Dict[str, Any]:
         """List all jobs, optionally filtered by status."""
