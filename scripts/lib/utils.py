@@ -37,6 +37,16 @@ def validate_required_files(*file_paths: Path) -> None:
             raise FileNotFoundError(f"Required file not found: {file_path}")
 
 
+def cli_overrides(**kwargs) -> Dict[str, Any]:
+    """Return only the CLI options the user actually set.
+
+    Value options use ``default=None`` and boolean flags default to ``False``,
+    so dropping those values keeps a ``--config`` file authoritative unless the
+    user explicitly overrides it on the command line.
+    """
+    return {k: v for k, v in kwargs.items() if v is not None and v is not False}
+
+
 def merge_config(default_config: Dict[str, Any], user_config: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
     """Merge configuration dictionaries with precedence: kwargs > user_config > default_config."""
     config = default_config.copy()

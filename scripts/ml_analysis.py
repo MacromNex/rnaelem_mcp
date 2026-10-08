@@ -24,6 +24,8 @@ import tempfile
 from pathlib import Path
 from typing import Union, Optional, Dict, Any, List, Tuple
 
+from lib.utils import cli_overrides
+
 # Essential ML packages
 import numpy as np
 import pandas as pd
@@ -349,10 +351,10 @@ def main():
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
     parser.add_argument('--model-type', '-t', choices=['random_forest', 'gradient_boost'],
-                       default='random_forest', help='Type of ML model to use')
-    parser.add_argument('--test-size', type=float, default=0.3,
+                       default=None, help='Type of ML model to use')
+    parser.add_argument('--test-size', type=float, default=None,
                        help='Train/test split ratio (default: 0.3)')
-    parser.add_argument('--n-estimators', type=int, default=100,
+    parser.add_argument('--n-estimators', type=int, default=None,
                        help='Number of trees in the ensemble (default: 100)')
     parser.add_argument('--verbose', '-v', action='store_true',
                        help='Verbose output')
@@ -365,13 +367,11 @@ def main():
         with open(args.config) as f:
             config = json.load(f)
 
-    # Override config with command line args
-    config.update({
-        "model_type": args.model_type,
-        "test_size": args.test_size,
-        "n_estimators": args.n_estimators,
-        "verbose": args.verbose
-    })
+    # Apply only the CLI options the user actually set (--config wins otherwise).
+    config.update(cli_overrides(model_type=args.model_type,
+                                test_size=args.test_size,
+                                n_estimators=args.n_estimators,
+                                verbose=args.verbose))
 
     positives = args.positive
     negatives = args.negative or []

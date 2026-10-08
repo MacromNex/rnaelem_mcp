@@ -24,6 +24,8 @@ import tempfile
 from pathlib import Path
 from typing import Union, Optional, Dict, Any, List
 
+from lib.utils import cli_overrides
+
 # ==============================================================================
 # Configuration (extracted from use case)
 # ==============================================================================
@@ -236,9 +238,9 @@ def main():
                        help='Output directory; write one results file per input (batch)')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
-    parser.add_argument('--threshold', '-t', type=float, default=0.5,
+    parser.add_argument('--threshold', '-t', type=float, default=None,
                        help='Minimum motif existence probability threshold')
-    parser.add_argument('--format', '-f', choices=['json', 'csv'], default='json',
+    parser.add_argument('--format', '-f', choices=['json', 'csv'], default=None,
                        help='Output format')
     parser.add_argument('--verbose', '-v', action='store_true',
                        help='Verbose output')
@@ -254,12 +256,11 @@ def main():
         with open(args.config) as f:
             config = json.load(f)
 
-    # Override config with command line args
-    config.update({
-        "threshold": args.threshold,
-        "output_format": args.format,
-        "verbose": args.verbose
-    })
+    # Apply only the CLI options the user actually set (--config wins otherwise).
+    config.update(cli_overrides(threshold=args.threshold,
+                                output_format=args.format,
+                                verbose=args.verbose))
+    output_format = args.format or config.get("output_format") or "json"
 
     inputs = args.input
 
@@ -270,7 +271,7 @@ def main():
             outdir = Path(args.outdir or args.output or "scan_out")
             results, total, hits = [], 0, 0
             for inp in inputs:
-                out_file = outdir / f"{Path(inp).stem}.{args.format}"
+                out_file = outdir / f"{Path(inp).stem}.{output_format}"
                 res = run_motif_scanning(inp, args.model, out_file, config=config)
                 results.append(res)
                 total += res["statistics"]["total_sequences"]

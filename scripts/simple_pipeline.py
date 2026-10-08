@@ -24,6 +24,8 @@ import shutil
 from pathlib import Path
 from typing import Union, Optional, Dict, Any, List
 
+from lib.utils import cli_overrides
+
 # ==============================================================================
 # Configuration (extracted from use case)
 # ==============================================================================
@@ -215,11 +217,9 @@ def main():
         with open(args.config) as f:
             config = json.load(f)
 
-    # Override config with command line args
-    config.update({
-        "force_overwrite": args.force,
-        "verbose": args.verbose
-    })
+    # Apply only the CLI options the user actually set, so --config wins when
+    # no flag is given.
+    config.update(cli_overrides(force_overwrite=args.force, verbose=args.verbose))
 
     # Run
     try:
