@@ -45,7 +45,7 @@ python scripts/motif_scanning.py --input examples/data/positive.fa --model resul
 python scripts/ml_analysis.py --positive examples/data/positive.fa --output results/ml_analysis
 
 # With custom config
-python scripts/simple_pipeline.py --input FILE --output DIR --config configs/simple_pipeline_config.json
+python scripts/simple_pipeline.py --input examples/data/positive.fa --pattern examples/data/simple_pattern.txt --output results/custom_output --config configs/simple_pipeline_config.json
 ```
 
 ## Configuration Files
