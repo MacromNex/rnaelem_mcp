@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Job management for long-running RNAelem tasks."""
 
+import os
 import sys
 import uuid
 import json
@@ -300,19 +301,37 @@ class JobManager:
         return {"status": "success", "jobs": jobs, "total": len(jobs)}
 
     def _save_metadata(self, job_id: str, metadata: Dict):
-        """Save job metadata to disk."""
+        """Save job metadata to disk atomically.
+
+        Readers poll this file while the background thread updates it, so the
+        write must never expose a truncated file.
+        """
         meta_file = self.jobs_dir / job_id / "metadata.json"
         meta_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(meta_file, 'w') as f:
+        tmp_file = meta_file.with_name(
+            f"{meta_file.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+        with open(tmp_file, 'w') as f:
             json.dump(metadata, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_file, meta_file)
 
     def _load_metadata(self, job_id: str) -> Optional[Dict]:
-        """Load job metadata from disk."""
+        """Load job metadata from disk, tolerating a concurrent writer."""
         meta_file = self.jobs_dir / job_id / "metadata.json"
-        if meta_file.exists():
+        if not meta_file.exists():
+            return None
+        try:
             with open(meta_file) as f:
                 return json.load(f)
-        return None
+        except (json.JSONDecodeError, OSError):
+            # A reader may race a concurrent os.replace; retry once, then
+            # report "not found" instead of crashing status polling.
+            try:
+                with open(meta_file) as f:
+                    return json.load(f)
+            except (json.JSONDecodeError, OSError):
+                return None
 
 # Global job manager instance
 job_manager = JobManager()
