@@ -17,6 +17,7 @@ Example:
 # Minimal Imports (only essential packages)
 # ==============================================================================
 import argparse
+import sys
 import json
 import subprocess
 import shutil
@@ -240,11 +241,11 @@ def main():
             model_path = Path(result['output_dir']) / files["models"][0]
             print(f"   python scripts/motif_scanning.py --input new_sequences.fa --model {model_path}")
 
-        return result
+        return 0
 
     except Exception as e:
         print(f"❌ Error: {e}")
-        return None
+        return 1
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

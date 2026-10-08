@@ -17,6 +17,7 @@ Example:
 # Minimal Imports (only essential packages)
 # ==============================================================================
 import argparse
+import sys
 import json
 import subprocess
 import tempfile
@@ -277,15 +278,7 @@ def main():
             print(f"   Sequences processed: {total}")
             print(f"   Sequences with motifs: {hits}")
 
-            return {
-                "results": results,
-                "output_dir": str(outdir),
-                "statistics": {
-                    "files": len(results),
-                    "total_sequences": total,
-                    "sequences_with_motifs": hits,
-                },
-            }
+            return 0
 
         # Single-file mode
         result = run_motif_scanning(
@@ -305,11 +298,11 @@ def main():
         if result["output_file"]:
             print(f"   Results saved to: {result['output_file']}")
 
-        return result
+        return 0
 
     except Exception as e:
         print(f"❌ Error: {e}")
-        return None
+        return 1
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

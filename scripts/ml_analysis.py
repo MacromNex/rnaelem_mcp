@@ -17,6 +17,7 @@ Example:
 # Minimal Imports (only essential packages)
 # ==============================================================================
 import argparse
+import sys
 import json
 import subprocess
 import tempfile
@@ -388,7 +389,7 @@ def main():
 
             print(f"✅ Batch ML analysis completed successfully!")
             print(f"   Datasets processed: {len(results)}")
-            return {"results": results, "output_dir": str(outroot)}
+            return 0
 
         # Single-dataset mode
         negative = negatives[0] if negatives else None
@@ -409,11 +410,11 @@ def main():
         print(f"   AUC: {metrics['auc']:.3f}")
         print(f"   Top feature importance: {result['feature_importance'][0]['importance']:.3f}" if result['feature_importance'] else "N/A")
 
-        return result
+        return 0
 
     except Exception as e:
         print(f"❌ Error: {e}")
-        return None
+        return 1
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
