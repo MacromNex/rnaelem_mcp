@@ -513,10 +513,12 @@ claude mcp add RNAelem -- $(pwd)/env/bin/python $(pwd)/src/server.py
 
 **Problem:** Tools not working
 ```bash
-# Test server directly
+# Test server directly (FastMCP 4: list_tools() is async)
 python -c "
+import asyncio
 from src.server import mcp
-print(list(mcp.list_tools().keys()))
+for tool in asyncio.run(mcp.list_tools()):
+    print(tool.name)
 "
 ```
 
