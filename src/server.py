@@ -235,7 +235,7 @@ def submit_motif_discovery(
             "input": input_file,
             "pattern": pattern_file,
             "output": output_dir,
-            "force_overwrite": force_overwrite,
+            "force": force_overwrite,   # simple_pipeline.py exposes --force/-F
             "verbose": True
         },
         job_name=job_name or "motif_discovery"
