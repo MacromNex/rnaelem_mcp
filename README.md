@@ -182,7 +182,7 @@ python scripts/ml_analysis.py \
 
 ```bash
 # Install MCP server for Claude Code
-fastmcp install src/server.py --name RNAelem
+fastmcp install claude-code src/server.py --name RNAelem
 ```
 
 ### Option 2: Manual Installation for Claude Code
@@ -581,8 +581,8 @@ print('✅ All components imported successfully')
 ### Starting Dev Server
 
 ```bash
-# Run MCP server in dev mode
-fastmcp dev src/server.py
+# Run MCP server in dev mode (FastMCP 4 CLI)
+fastmcp dev inspector src/server.py
 ```
 
 ---
