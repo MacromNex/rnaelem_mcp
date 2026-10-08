@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Job management for long-running RNAelem tasks."""
 
+import sys
 import uuid
 import json
 import subprocess
@@ -17,6 +18,31 @@ class JobStatus(Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+def build_script_command(script_path: str, args: Dict[str, Any],
+                         python_executable: str = None) -> list:
+    """Build the argv for a background script job.
+
+    ``args`` keys are the target script's exact long option names, without the
+    leading ``--`` (for example ``"model-type"``). Booleans are emitted as bare
+    store_true style flags, sequences expand after a single option, and ``None``
+    values are skipped.
+    """
+    cmd = [python_executable or sys.executable, str(script_path)]
+    for key, value in args.items():
+        if value is None:
+            continue
+        option = f"--{key}"
+        if isinstance(value, bool):
+            if value:
+                cmd.append(option)
+        elif isinstance(value, (list, tuple)):
+            cmd.append(option)
+            cmd.extend(str(v) for v in value)
+        else:
+            cmd.extend([option, str(value)])
+    return cmd
+
 
 class JobManager:
     """Manages asynchronous job execution."""
@@ -80,14 +106,7 @@ class JobManager:
 
             try:
                 # Build command
-                cmd = ["python", script_path]
-                for key, value in args.items():
-                    if value is not None:
-                        if key == "input_files":
-                            # Handle list of input files for batch processing
-                            cmd.extend([f"--{key}", ",".join(value) if isinstance(value, list) else str(value)])
-                        else:
-                            cmd.extend([f"--{key}", str(value)])
+                cmd = build_script_command(script_path, args)
 
                 # Set output paths for structured output
                 output_file = job_dir / "output.json"
