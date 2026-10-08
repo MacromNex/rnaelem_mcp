@@ -45,12 +45,12 @@ class MCPTestRunner:
     async def test_server_startup(self) -> bool:
         """Test that server starts without errors."""
         try:
-            tools = await mcp.get_tools()
+            tools = await mcp.list_tools()   # FastMCP 4 API
             tool_count = len(tools)
             success = tool_count > 0
             self.log_test("server_startup", success, {
                 "tool_count": tool_count,
-                "tools": tools
+                "tools": [getattr(t, "name", str(t)) for t in tools]
             })
             return success
         except Exception as e:
@@ -60,7 +60,7 @@ class MCPTestRunner:
     async def test_tool_listing(self) -> bool:
         """Test that all expected tools are available."""
         try:
-            tools = await mcp.get_tools()
+            tools = await mcp.list_tools()   # FastMCP 4 API
             expected_tools = {
                 "get_job_status", "get_job_result", "get_job_log", "cancel_job", "list_jobs",
                 "scan_motifs", "analyze_sequences_ml",
@@ -69,7 +69,7 @@ class MCPTestRunner:
                 "validate_input_files", "get_example_data"
             }
 
-            available_tools = set(tools)
+            available_tools = {getattr(t, "name", str(t)) for t in tools}
             missing_tools = expected_tools - available_tools
             extra_tools = available_tools - expected_tools
 

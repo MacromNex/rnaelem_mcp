@@ -78,7 +78,7 @@ def test_basic_functionality():
     total_tests += 1
     try:
         async def test_tools():
-            tools = await mcp.get_tools()
+            tools = await mcp.list_tools()   # FastMCP 4 API
             return len(tools) > 0, len(tools)
 
         has_tools, tool_count = asyncio.run(test_tools())
