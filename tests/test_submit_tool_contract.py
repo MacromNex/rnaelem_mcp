@@ -44,8 +44,11 @@ def test_submit_motif_discovery_completes(stub_tools, isolated_jobs, tmp_path):
 
 def test_submit_motif_scanning_completes(stub_tools, isolated_jobs, tmp_path):
     from server import submit_motif_scanning
-    r = submit_motif_scanning(POS, _model(tmp_path), output_dir=str(tmp_path / "scan"))
+    outdir = tmp_path / "scan"
+    r = submit_motif_scanning(POS, _model(tmp_path), output_dir=str(outdir))
     assert _wait(isolated_jobs, r["job_id"])["status"] == "completed"
+    # output_dir is a directory; the script's --output is a file path
+    assert (outdir / "scan_results.json").is_file()
 
 
 def test_submit_ml_analysis_completes(stub_tools, isolated_jobs, tmp_path):

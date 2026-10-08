@@ -272,14 +272,20 @@ def submit_motif_scanning(
     """
     script_path = str(SCRIPTS_DIR / "motif_scanning.py")
 
+    # motif_scanning.py --output is a FILE path, while this tool takes a directory
+    output_file = None
+    if output_dir:
+        suffix = "csv" if output_format == "csv" else "json"
+        output_file = str(Path(output_dir) / f"scan_results.{suffix}")
+
     return job_manager.submit_job(
         script_path=script_path,
         args={
             "input": input_file,
             "model": model_file,
             "threshold": threshold,
-            "output_format": output_format,
-            "output": output_dir,
+            "format": output_format,   # motif_scanning.py exposes --format/-f
+            "output": output_file,
             "verbose": True
         },
         job_name=job_name or "motif_scanning"
