@@ -202,8 +202,8 @@ Add to `~/.claude/settings.json`:
 {
   "mcpServers": {
     "RNAelem": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/rnaelem_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/rnaelem_mcp/src/server.py"]
+      "command": "/ABSOLUTE/PATH/TO/rnaelem_mcp/env/bin/python",
+      "args": ["/ABSOLUTE/PATH/TO/rnaelem_mcp/src/server.py"]
     }
   }
 }
@@ -280,8 +280,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "RNAelem": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/rnaelem_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/rnaelem_mcp/src/server.py"]
+      "command": "/ABSOLUTE/PATH/TO/rnaelem_mcp/env/bin/python",
+      "args": ["/ABSOLUTE/PATH/TO/rnaelem_mcp/src/server.py"]
     }
   }
 }
