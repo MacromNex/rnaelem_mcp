@@ -18,5 +18,5 @@ def test_analyze_sequences_ml_over_transport(stub_tools, tmp_path):
                 "n_estimators": 20, "output_dir": str(tmp_path / "ml"),
             })
 
-    result = asyncio.get_event_loop().run_until_complete(go())
+    result = asyncio.run(go())
     assert result is not None
