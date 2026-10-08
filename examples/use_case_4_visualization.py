@@ -34,6 +34,11 @@ def run_command(cmd, description=""):
         if result.stdout:
             print("Output:", result.stdout)
         return result
+    except FileNotFoundError:
+        # Optional post-processing tools (rsvg-convert, ImageMagick convert)
+        # may be absent; skip that step instead of aborting the whole run.
+        print(f"Skipping (executable not found): {cmd[0]}")
+        return None
     except subprocess.CalledProcessError as e:
         print(f"Error running command: {e}")
         if e.stdout:
