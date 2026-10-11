@@ -21,12 +21,12 @@ Clean, self-contained scripts extracted from use cases for MCP tool wrapping.
 
 All scripts use only:
 - **Python Standard Library**: os, sys, subprocess, argparse, pathlib, tempfile, json
-- **External Tools**: RNAelem suite (elem, dishuffle.py, kmer-psp.py)
-- **ML Script Only**: numpy, pandas, sklearn (all common packages)
+- **External Tools**: RNAelem suite (elem, RNAelem, dishuffle.py); `elem` invokes kmer-psp.py internally
+- **ML Script Only**: numpy, scikit-learn (k-mer features are computed in-process; kmer-psp.py is no longer called by ml_analysis.py)
 
 **No repo source dependencies**: the scripts do not import the original
 RNAelem repository's Python/C++ sources. They *do* require the RNAelem CLI
-tools (`elem`, `kmer-psp.py`, `dishuffle.py`) and the compiled `RNAelem`
+tools (`elem`, `dishuffle.py`) and the compiled `RNAelem`
 binary to be installed and on `PATH`.
 
 ## Usage

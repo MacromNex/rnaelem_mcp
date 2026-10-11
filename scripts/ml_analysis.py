@@ -20,15 +20,14 @@ import argparse
 import sys
 import json
 import subprocess
-import tempfile
 from pathlib import Path
-from typing import Union, Optional, Dict, Any, List, Tuple
+from typing import Union, Optional, Dict, Any, List
 
 from lib.utils import cli_overrides
+from lib.features import build_dataset
 
 # Essential ML packages
 import numpy as np
-import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score, accuracy_score, classification_report
 from sklearn.ensemble import RandomForestClassifier
@@ -105,69 +104,6 @@ def create_combined_dataset(positive_file: Path, negative_file: Path, output_fil
     except Exception as e:
         print(f"Error creating combined dataset: {e}")
         return False
-
-def extract_kmer_features(combined_file: Path, output_file: Path) -> bool:
-    """Extract k-mer features using kmer-psp.py."""
-    # Note: Based on Step 4 analysis, kmer-psp.py only outputs quality-scored sequences
-    # This is a simplified approach that may need adjustment
-    cmd = ["kmer-psp.py", str(combined_file)]
-    result = run_command(cmd, "Extracting k-mer features")
-
-    if result is None:
-        return False
-
-    try:
-        with open(output_file, 'w') as f:
-            f.write(result.stdout)
-        return True
-    except Exception as e:
-        print(f"Error writing k-mer features: {e}")
-        return False
-
-def parse_kmer_features(fq_file: Path) -> Tuple[np.ndarray, np.ndarray]:
-    """Parse k-mer features from RNAelem .fq file."""
-    features = []
-    labels = []
-
-    try:
-        with open(fq_file, 'r') as f:
-            lines = f.readlines()
-
-        # Count sequences in original positive file to determine labels
-        # This is a simplified labeling approach
-        num_sequences = len(lines) // 4  # FASTQ format: 4 lines per sequence
-
-        for i in range(0, len(lines), 4):
-            if i + 3 < len(lines):
-                header = lines[i].strip()
-                sequence = lines[i+1].strip()
-                plus = lines[i+2].strip()
-                quality = lines[i+3].strip()
-
-                # Simple feature extraction: use quality scores as features
-                # This is a placeholder - real implementation would use k-mer counts
-                feature_vector = [ord(c) - 33 for c in quality if ord(c) >= 33]
-
-                if len(feature_vector) > 0:
-                    features.append(feature_vector)
-                    # Simple labeling: assume first half are positive
-                    seq_num = len(features)
-                    labels.append(1 if seq_num <= num_sequences // 2 else 0)
-
-    except Exception as e:
-        print(f"Error parsing k-mer features: {e}")
-        return np.array([]), np.array([])
-
-    if not features:
-        return np.array([]), np.array([])
-
-    # Pad features to same length
-    max_len = max(len(f) for f in features)
-    padded_features = np.array([
-        f + [0] * (max_len - len(f)) for f in features
-    ])
-
-    return padded_features, np.array(labels)
 
 def train_model(X: np.ndarray, y: np.ndarray, config: Dict[str, Any]) -> Any:
     """Train a machine learning model."""
@@ -252,35 +188,43 @@ def run_ml_analysis(
             raise RuntimeError("Failed to generate negative sequences")
     else:
         negative_file = Path(negative_file)
+        if not negative_file.exists():
+            raise FileNotFoundError(f"Negative file not found: {negative_file}")
 
-    # Create combined dataset
+    # Keep an inspectable combined file (positives followed by negatives)
     combined_file = output_dir / "combined_sequences.fa"
     if not create_combined_dataset(positive_file, negative_file, combined_file):
         raise RuntimeError("Failed to create combined dataset")
 
-    # Extract k-mer features
-    features_file = output_dir / "features.fq"
-    if not extract_kmer_features(combined_file, features_file):
-        raise RuntimeError("Failed to extract k-mer features")
+    # Build a labelled k-mer dataset from the sequences themselves. kmer-psp.py
+    # is deliberately NOT used here: with one input it emits constant scores,
+    # and with two inputs it emits only the positive set, so it cannot supply
+    # both classes. Features are k-mer frequencies (k=1..3), labels come from
+    # the source file (positives=1, negatives=0).
+    X, y, feature_names = build_dataset(positive_file, negative_file)
+    if len(np.unique(y)) < 2:
+        raise ValueError("ML analysis needs both positive and negative sequences")
 
-    # Parse features
-    X, y = parse_kmer_features(features_file)
-
-    if len(X) == 0 or len(y) == 0:
-        raise RuntimeError("No features extracted from sequences")
+    # Persist the feature matrix for inspection
+    with open(output_dir / "features.csv", "w") as f:
+        f.write("label," + ",".join(feature_names) + "\n")
+        for label, row in zip(y, X):
+            f.write(str(int(label)) + "," + ",".join(f"{v:.6f}" for v in row) + "\n")
 
     # Handle missing values
     imputer = SimpleImputer(strategy='median')
     X = imputer.fit_transform(X)
 
-    # Split data
+    # Split data (stratified so both classes are represented in the split)
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=config.get("test_size", 0.3),
-        random_state=config.get("random_state", 42)
+        random_state=config.get("random_state", 42), stratify=y
     )
 
     # Train model
     model = train_model(X_train, y_train, config)
+    if len(getattr(model, "classes_", [])) < 2:
+        raise ValueError("Training data collapsed to a single class")
 
     # Evaluate model
     y_pred = model.predict(X_test)
@@ -299,6 +243,7 @@ def run_ml_analysis(
         feature_importance = [
             {
                 "feature_index": int(idx),
+                "feature": feature_names[idx] if idx < len(feature_names) else str(idx),
                 "importance": float(model.feature_importances_[idx])
             }
             for idx in importance_indices[:top_n]

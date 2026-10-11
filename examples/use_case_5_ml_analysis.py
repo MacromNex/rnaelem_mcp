@@ -19,18 +19,19 @@ Example:
     python examples/use_case_5_ml_analysis.py --positive examples/data/positive.fa --output ml_analysis_out
 """
 
-import os
 import sys
 import subprocess
 import argparse
 import numpy as np
 import pandas as pd
 from pathlib import Path
-import tempfile
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score, accuracy_score, classification_report
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from lib.features import build_dataset  # noqa: E402
 
 # Optional ML libraries - will use basic sklearn if not available
 try:
@@ -46,17 +47,6 @@ try:
 except ImportError:
     LIGHTGBM_AVAILABLE = False
 
-def run_command(cmd, description=""):
-    """Run a command and handle errors."""
-    print(f"Running: {description}")
-    print(f"Command: {' '.join(cmd)}")
-    try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
-        return result
-    except subprocess.CalledProcessError as e:
-        print(f"Error running command: {e}")
-        return None
-
 def generate_negative_sequences(positive_file, output_file):
     """Generate negative sequences using dishuffle."""
     cmd = ["dishuffle.py", positive_file]
@@ -68,48 +58,6 @@ def generate_negative_sequences(positive_file, output_file):
     except subprocess.CalledProcessError as e:
         print(f"Error generating negative sequences: {e}")
         return False
-
-def parse_kmer_features(fq_file):
-    """Parse k-mer features from RNAelem .fq file."""
-    features = []
-    labels = []
-
-    try:
-        with open(fq_file, 'r') as f:
-            lines = f.readlines()
-
-        # Parse FASTQ-like format with k-mer features
-        for i in range(0, len(lines), 4):
-            if i + 3 < len(lines):
-                header = lines[i].strip()
-                sequence = lines[i+1].strip()
-                plus = lines[i+2].strip()
-                quality = lines[i+3].strip()
-
-                # Extract label: first 76 are positive, rest are negative
-                # (assuming equal number of positive and negative sequences)
-                seq_num = int(header[1:])  # Extract sequence number from @1, @2, etc.
-                label = 1 if seq_num <= 76 else 0  # First 76 are positive
-                labels.append(label)
-
-                # Convert quality scores to features
-                feature_vector = [ord(c) - 33 for c in quality]  # Phred quality conversion
-                features.append(feature_vector)
-
-    except Exception as e:
-        print(f"Error parsing k-mer features: {e}")
-        return np.array([]), np.array([])
-
-    # Pad feature vectors to the same length
-    if features:
-        max_length = max(len(f) for f in features)
-        padded_features = []
-        for feature_vector in features:
-            padded = feature_vector + [0] * (max_length - len(feature_vector))
-            padded_features.append(padded)
-        features = padded_features
-
-    return np.array(features), np.array(labels)
 
 def train_ml_model(features, labels, model_type="random_forest", output_dir=None):
     """Train a machine learning model on the features."""
@@ -125,6 +73,11 @@ def train_ml_model(features, labels, model_type="random_forest", output_dir=None
     print(f"Training data shape: {X_train.shape}")
     print(f"Test data shape: {X_test.shape}")
     print(f"Class distribution - Positive: {np.sum(y_train)}, Negative: {len(y_train) - np.sum(y_train)}")
+
+    if len(np.unique(y_train)) < 2:
+        print("Error: training labels contain a single class; "
+              "positive and negative sequence sets are both required.")
+        raise ValueError("single-class training data")
 
     # Select and train model
     if model_type == "catboost" and CATBOOST_AVAILABLE:
@@ -153,6 +106,9 @@ def train_ml_model(features, labels, model_type="random_forest", output_dir=None
 
     # Make predictions
     y_pred = model.predict(X_test)
+    if len(getattr(model, "classes_", [])) < 2:
+        print("Error: model trained on a single class; cannot compute AUC.")
+        raise ValueError("single-class model")
     y_pred_proba = model.predict_proba(X_test)[:, 1]
 
     # Evaluate model
@@ -249,27 +205,24 @@ def main():
             print("Failed to generate negative sequences!")
             return 1
 
-    # Generate k-mer features using kmer-psp.py
-    print("Generating k-mer features...")
-    feature_file = output_dir / "features.fq"
-    cmd = ["kmer-psp.py", args.positive, str(negative_file)]
-
-    result = run_command(cmd, "Generating k-mer features")
-    if result is None:
-        print("Failed to generate features!")
+    # Build labelled k-mer features directly from the sequences.
+    # (kmer-psp.py cannot be used here: with two inputs it emits only the
+    # positive set, so the labels collapse to a single class.)
+    print("Extracting k-mer features...")
+    try:
+        features, labels, feature_names = build_dataset(args.positive, str(negative_file))
+    except Exception as e:
+        print(f"Error: failed to build features: {e}")
         return 1
-
-    # Save features to file
-    with open(feature_file, 'w') as f:
-        f.write(result.stdout)
-
-    # Parse features
-    print("Parsing features...")
-    features, labels = parse_kmer_features(feature_file)
 
     if len(features) == 0:
         print("Error: No features extracted!")
         return 1
+
+    with open(output_dir / "features.csv", "w") as f:
+        f.write("label," + ",".join(feature_names) + "\n")
+        for label, row in zip(labels, features):
+            f.write(str(int(label)) + "," + ",".join(f"{v:.6f}" for v in row) + "\n")
 
     print(f"Extracted {len(features)} samples with {features.shape[1]} features")
     print(f"Class distribution: {np.sum(labels)} positive, {len(labels) - np.sum(labels)} negative")
