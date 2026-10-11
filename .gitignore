@@ -20,3 +20,12 @@ output/
 test_output/
 logs/
 test_results/
+
+# Default output directories of the examples/use_case_*.py scripts
+# (so running the documented commands verbatim does not dirty the tree)
+elem_simple_out/
+elem_manual_out/
+scan_out/
+viz_out/
+ml_analysis_out/
+elem_out/
