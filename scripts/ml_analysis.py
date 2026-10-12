@@ -19,12 +19,14 @@ Example:
 import argparse
 import sys
 import json
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Union, Optional, Dict, Any, List
 
 from lib.utils import cli_overrides
-from lib.features import build_dataset
+from lib.features import build_dataset, read_fasta_sequences, write_normalized_fasta
 
 # Essential ML packages
 import numpy as np
@@ -72,20 +74,35 @@ def run_command(cmd: List[str], description: str = "") -> Optional[subprocess.Co
         return None
 
 def generate_negative_sequences(positive_file: Path, output_file: Path) -> bool:
-    """Generate negative sequences using dishuffle."""
-    cmd = ["dishuffle.py", str(positive_file)]
-    result = run_command(cmd, "Generating negative sequences")
+    """Generate negative sequences using dishuffle.
 
-    if result is None:
-        return False
-
+    dishuffle.py only understands uppercase A/C/G/U, so the input is
+    normalised (upper-case, T -> U) into a temporary FASTA first.
+    """
+    tmp_fasta = None
     try:
+        sequences = read_fasta_sequences(positive_file)
+        with tempfile.NamedTemporaryFile("w", suffix=".fa", delete=False) as tmp:
+            tmp_fasta = Path(tmp.name)
+        write_normalized_fasta(tmp_fasta, sequences)
+
+        result = run_command(["dishuffle.py", str(tmp_fasta)],
+                             "Generating negative sequences")
+        if result is None:
+            return False
+
         with open(output_file, 'w') as f:
             f.write(result.stdout)
         return True
     except Exception as e:
-        print(f"Error writing negative sequences: {e}")
+        print(f"Error generating negative sequences: {e}")
         return False
+    finally:
+        if tmp_fasta is not None:
+            try:
+                os.remove(tmp_fasta)
+            except OSError:
+                pass
 
 def create_combined_dataset(positive_file: Path, negative_file: Path, output_file: Path) -> bool:
     """Combine positive and negative sequences into one file."""

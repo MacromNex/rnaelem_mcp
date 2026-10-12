@@ -72,6 +72,17 @@ def read_fasta_sequences(path: Union[str, Path]) -> List[str]:
     return sequences
 
 
+def write_normalized_fasta(path: Union[str, Path], sequences: Sequence[str],
+                           prefix: str = "seq") -> None:
+    """Write sequences as an upper-case (T -> U) FASTA file.
+
+    External tools such as dishuffle.py only understand the ACGU alphabet.
+    """
+    with open(path, "w") as handle:
+        for index, seq in enumerate(sequences, 1):
+            handle.write(f">{prefix}{index}\n{normalize_sequence(seq)}\n")
+
+
 def build_dataset(positive_file: Union[str, Path],
                   negative_file: Union[str, Path]) -> Tuple[np.ndarray, np.ndarray, List[str]]:
     """Build a labelled k-mer dataset from a positive and a negative FASTA file."""

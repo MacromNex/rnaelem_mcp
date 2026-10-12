@@ -19,9 +19,11 @@ Example:
     python examples/use_case_5_ml_analysis.py --positive examples/data/positive.fa --output ml_analysis_out
 """
 
+import os
 import sys
 import subprocess
 import argparse
+import tempfile
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -31,7 +33,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from lib.features import build_dataset  # noqa: E402
+from lib.features import (build_dataset, read_fasta_sequences,  # noqa: E402
+                          write_normalized_fasta)
 
 # Optional ML libraries - will use basic sklearn if not available
 try:
@@ -48,16 +51,33 @@ except ImportError:
     LIGHTGBM_AVAILABLE = False
 
 def generate_negative_sequences(positive_file, output_file):
-    """Generate negative sequences using dishuffle."""
-    cmd = ["dishuffle.py", positive_file]
+    """Generate negative sequences using dishuffle.
+
+    dishuffle.py only understands uppercase A/C/G/U, so the input is
+    normalised (upper-case, T -> U) into a temporary FASTA first.
+    """
+    tmp_fasta = None
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        sequences = read_fasta_sequences(positive_file)
+        handle = tempfile.NamedTemporaryFile("w", suffix=".fa", delete=False)
+        tmp_fasta = handle.name
+        handle.close()
+        write_normalized_fasta(tmp_fasta, sequences)
+
+        result = subprocess.run(["dishuffle.py", tmp_fasta],
+                                check=True, capture_output=True, text=True)
         with open(output_file, 'w') as f:
             f.write(result.stdout)
         return True
-    except subprocess.CalledProcessError as e:
+    except Exception as e:
         print(f"Error generating negative sequences: {e}")
         return False
+    finally:
+        if tmp_fasta:
+            try:
+                os.remove(tmp_fasta)
+            except OSError:
+                pass
 
 def train_ml_model(features, labels, model_type="random_forest", output_dir=None):
     """Train a machine learning model on the features."""
