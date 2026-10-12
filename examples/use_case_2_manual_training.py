@@ -145,20 +145,19 @@ def main():
         print("Selection failed!")
         return 1
 
-    # Step 4: Refine selected motifs
+    # Step 4: Refine the selected motifs.
+    # `elem refine --pattern-index k` resets its output index and always writes
+    # model-1, so calling it once per motif silently overwrites the previous
+    # result (verified: only model-1 survives). Refine everything in a single
+    # call instead -- it walks every model listed in select.txt and writes
+    # model-1..model-N.
     print(f"\nStep 4: Refine selected motifs")
-    for motif_idx in range(1, args.num_motifs + 1):
-        print(f"\nRefining motif {motif_idx}/{args.num_motifs}")
-        cmd = [
-            "elem", "refine",
-            "--elem-out", args.output,
-            "--pattern-index", str(motif_idx)
-        ]
+    cmd = ["elem", "refine", "--elem-out", args.output]
 
-        result = run_command(cmd, f"Refining motif {motif_idx}")
-        if result is None:
-            print(f"Refining motif {motif_idx} failed!")
-            return 1
+    result = run_command(cmd, "Refining selected motifs")
+    if result is None:
+        print("Refining selected motifs failed!")
+        return 1
 
     print("\n" + "=" * 60)
     print("Manual training completed successfully!")
