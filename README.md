@@ -451,9 +451,9 @@ The `configs/` directory contains configuration templates:
 
 | Config | Description | Parameters |
 |--------|-------------|------------|
-| `simple_pipeline_config.json` | Pipeline configuration | `force_overwrite`, `verbose`, `include_intermediate_files` |
-| `motif_scanning_config.json` | Scanning parameters | `threshold`, `output_format`, `include_metadata`, `verbose` |
-| `ml_analysis_config.json` | ML model settings | `model_type`, `test_size`, `n_estimators`, `max_depth`, `cv_folds` |
+| `simple_pipeline_config.json` | Pipeline configuration | `force_overwrite`, `verbose` |
+| `motif_scanning_config.json` | Scanning parameters | `threshold`, `output_format`, `verbose` |
+| `ml_analysis_config.json` | ML model settings | `model_type`, `test_size`, `n_estimators`, `max_depth`, `feature_importance_top_n` |
 
 ### Config Example
 
@@ -462,7 +462,7 @@ The `configs/` directory contains configuration templates:
   "model_type": "gradient_boost",
   "n_estimators": 200,
   "test_size": 0.3,
-  "cv_folds": 5
+  "max_depth": 10
 }
 ```
 

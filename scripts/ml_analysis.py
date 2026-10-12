@@ -49,7 +49,6 @@ DEFAULT_CONFIG = {
     "random_state": 42,
     "n_estimators": 100,
     "max_depth": 10,
-    "cv_folds": 5,
     "feature_importance_top_n": 20,
     "verbose": False
 }

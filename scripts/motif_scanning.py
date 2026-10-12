@@ -31,8 +31,7 @@ from lib.utils import cli_overrides
 # ==============================================================================
 DEFAULT_CONFIG = {
     "threshold": 0.5,
-    "output_format": "json",  # json, csv, raw
-    "include_metadata": True,
+    "output_format": "json",  # json, csv
     "verbose": False
 }
 

@@ -132,8 +132,7 @@ def scan_motifs(
             model_file=model_file,
             output_file=output_file,
             threshold=threshold,
-            output_format=output_format,
-            include_metadata=True
+            output_format=output_format
         )
         return {"status": "success", **result}
     except FileNotFoundError as e:

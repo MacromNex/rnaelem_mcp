@@ -31,8 +31,7 @@ from lib.utils import cli_overrides
 # ==============================================================================
 DEFAULT_CONFIG = {
     "force_overwrite": False,
-    "verbose": False,
-    "include_intermediate_files": True
+    "verbose": False
 }
 
 # ==============================================================================
