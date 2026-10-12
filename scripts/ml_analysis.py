@@ -175,6 +175,12 @@ def run_ml_analysis(
             DEFAULT_CONFIG[_k] = config[_k]
 
     # Validation
+    model_type = config.get("model_type", "random_forest")
+    if model_type not in ("random_forest", "gradient_boost"):
+        raise ValueError(
+            f"Unsupported model_type: {model_type!r} "
+            "(expected 'random_forest' or 'gradient_boost')")
+
     if not positive_file.exists():
         raise FileNotFoundError(f"Positive file not found: {positive_file}")
 

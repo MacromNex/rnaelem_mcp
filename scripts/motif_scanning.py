@@ -151,6 +151,14 @@ def run_motif_scanning(
             DEFAULT_CONFIG[_k] = config[_k]
 
     # Validation
+    threshold = config.get("threshold", 0.5)
+    try:
+        threshold = float(threshold)
+    except (TypeError, ValueError):
+        raise ValueError(f"threshold must be a number between 0.0 and 1.0, got {threshold!r}")
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError(f"threshold must be between 0.0 and 1.0, got {threshold}")
+
     if not input_file.exists():
         raise FileNotFoundError(f"Input file not found: {input_file}")
 
@@ -187,7 +195,6 @@ def run_motif_scanning(
             results = parse_scan_results(raw_file)
 
     # Filter by threshold
-    threshold = config.get("threshold", 0.5)
     filtered_results = [
         r for r in results
         if r.get('exist_prob', 0.0) >= threshold

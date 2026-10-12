@@ -459,6 +459,14 @@ def validate_input_files(
     from pathlib import Path
 
     try:
+        allowed_types = ("fasta", "pattern", "model")
+        if file_type not in allowed_types:
+            return {
+                "status": "error",
+                "error": f"Unsupported file_type: {file_type!r} "
+                         f"(expected one of {', '.join(allowed_types)})",
+            }
+
         file_path = Path(input_file)
 
         if not file_path.exists():
