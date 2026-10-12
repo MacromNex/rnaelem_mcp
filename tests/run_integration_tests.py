@@ -163,8 +163,8 @@ class MCPTestRunner:
             # Clean up - cancel job to avoid leaving it running
             try:
                 job_manager.cancel_job(job_id)
-            except:
-                pass
+            except Exception as e:   # cleanup only; never mask BaseException
+                print(f"cleanup: could not cancel {job_id}: {e}")
 
             return success
         except Exception as e:

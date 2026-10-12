@@ -7,8 +7,6 @@
 """
 import json
 import shutil
-from pathlib import Path
-
 from jobs.manager import JobManager
 
 META = {"job_id": "job1", "job_name": "x", "status": "completed",

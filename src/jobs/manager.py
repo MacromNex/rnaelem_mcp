@@ -110,8 +110,7 @@ class JobManager:
                 # Build command
                 cmd = build_script_command(script_path, args)
 
-                # Set output paths for structured output
-                output_file = job_dir / "output.json"
+                # Give the script an output location when it has none
                 if not ({"output_dir", "output", "outdir"} & set(args)):
                     cmd.extend(["--output", str(job_dir)])
 
