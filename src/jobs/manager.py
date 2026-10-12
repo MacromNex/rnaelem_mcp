@@ -163,16 +163,28 @@ class JobManager:
         """Collect JSON results and produced files from a completed job.
 
         The submit tools pass their destination as ``output`` (a file or a
-        directory), ``output_dir`` or ``outdir`` -- all three are inspected, so
-        a job that really produced artifacts is reported as such instead of
-        falling through to the empty "job_directory only" fallback.
+        directory), ``output_dir`` or ``outdir`` -- all three are inspected.
+        Directories are walked recursively so batch jobs that write into
+        per-dataset sub-directories are reported too. JSON payloads are keyed
+        by their path relative to that directory, so same-named files in
+        different sub-directories do not overwrite each other.
         """
-        output_locations = [
-            job_dir / "output.json",
-            job_dir / "result.json",
-            job_dir / "results.json",
-        ]
+        locations = [(name, job_dir / name)
+                     for name in ("output.json", "result.json", "results.json")]
         produced_files = set()
+
+        def add_tree(base: Path, limit: int = 500):
+            seen = 0
+            for item in base.rglob("*"):
+                seen += 1
+                if seen > limit:
+                    break
+                if not item.is_file():
+                    continue
+                rel = item.relative_to(base)
+                produced_files.add(str(rel))
+                if item.suffix == ".json":
+                    locations.append((str(rel), item))
 
         for key in ("output_dir", "outdir", "output"):
             value = args.get(key)
@@ -180,22 +192,21 @@ class JobManager:
                 continue
             path = Path(value)
             if path.suffix == ".json":
-                output_locations.append(path)
+                locations.append((path.name, path))
                 if path.exists():
                     produced_files.add(path.name)
             elif path.is_dir():
-                output_locations.extend(sorted(path.glob("*.json")))
-                produced_files.update(p.name for p in path.iterdir() if p.is_file())
+                add_tree(path)
             elif path.exists():
                 produced_files.add(path.name)
 
         result_files = {}
-        for output_file in output_locations:
+        for name, output_file in locations:
             if not output_file.exists() or not output_file.is_file():
                 continue
             try:
                 with open(output_file) as f:
-                    result_files[output_file.name] = json.load(f)
+                    result_files[name] = json.load(f)
             except (json.JSONDecodeError, OSError):
                 continue
 

@@ -105,3 +105,19 @@ def test_ml_job_collects_real_results(stub_tools, isolated_jobs, tmp_path):
     assert r["status"] == "success", r
     assert r["result_available"] is True, r
     assert "metrics.json" in r["result"], r["result"]
+
+
+def test_batch_ml_job_collects_nested_results(stub_tools, isolated_jobs, tmp_path):
+    from server import submit_batch_ml_analysis
+    pos1, pos2 = tmp_path / "a.fa", tmp_path / "b.fa"
+    for f, pre in ((pos1, "a"), (pos2, "b")):
+        f.write_text("".join(f">{pre}{i}\nGCGCGCGC\n" for i in range(5)))
+    outdir = tmp_path / "batch"
+    jid = _submit_and_run(stub_tools, isolated_jobs,
+                          lambda: submit_batch_ml_analysis([str(pos1), str(pos2)],
+                                                           output_dir=str(outdir)))
+    r = isolated_jobs.get_job_result(jid)
+    assert r["status"] == "success", r
+    assert r["result_available"] is True, r
+    keys = r["result"]
+    assert "a/metrics.json" in keys and "b/metrics.json" in keys, sorted(keys)
