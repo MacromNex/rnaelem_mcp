@@ -490,14 +490,19 @@ def validate_input_files(
                 })
 
         elif file_type == "pattern":
-            # Pattern file validation
+            # Pattern file validation. A pattern file may hold a single
+            # dot-bracket pattern or a multi-line pattern list; RNAelem
+            # notation also uses "*" for the insertion region and "&".
             with open(file_path) as f:
                 content = f.read().strip()
-                result.update({
-                    "pattern_content": content,
-                    "is_valid_pattern": set(content).issubset(set("().&")),
-                    "pattern_length": len(content)
-                })
+            patterns = [line.strip() for line in content.splitlines() if line.strip()]
+            allowed = set("().&*")
+            result.update({
+                "pattern_content": content,
+                "is_valid_pattern": bool(patterns) and all(set(p) <= allowed for p in patterns),
+                "pattern_length": len(content),
+                "pattern_count": len(patterns)
+            })
 
         elif file_type == "model":
             # Model file validation (basic existence check)
