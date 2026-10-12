@@ -228,7 +228,7 @@ def main():
     print(f"Class distribution: {np.sum(labels)} positive, {len(labels) - np.sum(labels)} negative")
 
     # Train machine learning model
-    print(f"\nTraining {args.model_type} model...")
+    print(f"\nRequested model type: {args.model_type}")
     model, accuracy, auc_score = train_ml_model(
         features, labels, args.model_type, args.output)
 
