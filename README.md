@@ -410,9 +410,13 @@ Submit analyze_sequences_ml for @examples/data/positive.fa using gradient_boost 
 ```
 
 **Expected Output:**
-- Trained ML models with feature importance
-- Performance metrics (accuracy, precision, recall)
-- Cross-validation results
+- `metrics.json` - accuracy/AUC plus the top k-mer feature importances
+- `features.csv` - the labelled k-mer feature matrix used for training
+- `positive`/`negative` (and combined) sequence files used for the run
+
+> The fitted estimator itself is not persisted; training is cheap enough to
+> repeat. There is no cross-validation step - the tool performs a single
+> stratified train/test split.
 
 ### Example 4: Batch Processing
 
