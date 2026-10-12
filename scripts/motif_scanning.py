@@ -276,8 +276,18 @@ def main():
         if args.outdir or len(inputs) > 1:
             outdir = Path(args.outdir or args.output or "scan_out")
             results, total, hits = [], 0, 0
+            used_names = set()
             for inp in inputs:
-                out_file = outdir / f"{Path(inp).stem}.{output_format}"
+                # Same-named inputs from different directories must not
+                # overwrite each other.
+                stem = Path(inp).stem
+                name = f"{stem}.{output_format}"
+                suffix = 2
+                while name in used_names:
+                    name = f"{stem}-{suffix}.{output_format}"
+                    suffix += 1
+                used_names.add(name)
+                out_file = outdir / name
                 res = run_motif_scanning(inp, args.model, out_file, config=config)
                 results.append(res)
                 total += res["statistics"]["total_sequences"]

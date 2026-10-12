@@ -332,6 +332,7 @@ def main():
         if len(positives) > 1:
             outroot = Path(args.output)
             results = []
+            used_names = set()
             for i, pos in enumerate(positives):
                 if len(negatives) == len(positives):
                     neg = negatives[i]
@@ -339,7 +340,16 @@ def main():
                     neg = negatives[0]
                 else:
                     neg = None
-                res = run_ml_analysis(pos, outroot / Path(pos).stem, neg, config=config)
+                # Same-named inputs from different directories must not share
+                # (and overwrite) one output directory.
+                stem = Path(pos).stem
+                name = stem
+                suffix = 2
+                while name in used_names:
+                    name = f"{stem}-{suffix}"
+                    suffix += 1
+                used_names.add(name)
+                res = run_ml_analysis(pos, outroot / name, neg, config=config)
                 results.append(res)
                 print(f"✅ {pos} -> {res['output_dir']}"
                       f" (AUC {res['metrics']['auc']:.3f})")
