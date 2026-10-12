@@ -41,6 +41,10 @@ python scripts/simple_pipeline.py --input examples/data/positive.fa --pattern ex
 # Scan sequences for motifs (requires trained model)
 python scripts/motif_scanning.py --input examples/data/positive.fa --model results/pipeline_output/cv-0/train/pattern-1/train.model --output results/scan_results.json
 
+# Batch scan: one results file per input, written into --outdir
+# (this is the entry point used by the submit_batch_motif_scanning MCP tool)
+python scripts/motif_scanning.py --input examples/data/positive.fa other.fa --model MODEL --outdir results/scan_batch --format json
+
 # Machine learning analysis
 python scripts/ml_analysis.py --positive examples/data/positive.fa --output results/ml_analysis
 

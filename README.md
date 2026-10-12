@@ -149,11 +149,12 @@ python scripts/motif_scanning.py \
 ```
 
 **Parameters:**
-- `--input, -i`: FASTA file with RNA sequences to scan (required)
+- `--input, -i`: FASTA file with RNA sequences to scan (required; several files for batch mode)
 - `--model, -m`: Trained RNAelem model file (.model) (required)
-- `--threshold, -t`: Motif existence probability threshold (default: 0.5)
+- `--threshold, -t`: Motif existence probability threshold 0.0-1.0 (default: 0.5)
 - `--format, -f`: Output format - "json" or "csv" (default: json)
-- `--output, -o`: Output file path (default: auto-generated)
+- `--output, -o`: Output file path (single-input mode; default: auto-generated)
+- `--outdir`: Output directory for batch mode - one `<input>.json|csv` per input
 
 #### Machine Learning Analysis
 
