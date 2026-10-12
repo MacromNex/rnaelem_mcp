@@ -1,51 +1,32 @@
-# Patches Applied During Step 4 Execution
+# Step 4 patch log (historical)
 
-## fix_uc005_path_issue.patch
-**File**: `examples/use_case_5_ml_analysis.py:244`
-**Issue**: TypeError when joining PosixPath object in subprocess command
-**Fix**: Convert PosixPath to string: `str(negative_file)`
-**Status**: ✅ Applied successfully
+The three UC-005 changes below were applied **in place** to
+`examples/use_case_5_ml_analysis.py` during the original Step 4 work. Only the
+first one was additionally stored as a patch file.
 
-## uc005_feature_padding.patch
-**File**: `examples/use_case_5_ml_analysis.py:101-110`
-**Issue**: Variable-length feature vectors causing numpy array creation failure
-**Fix**: Added padding logic to ensure all feature vectors have same length
-**Status**: ✅ Applied successfully
+| # | Target | Issue | Fix | Status |
+|---|--------|-------|-----|--------|
+| 1 | `examples/use_case_5_ml_analysis.py` | `TypeError` joining a `PosixPath` into a subprocess argv | cast with `str(negative_file)` | superseded by BUG-S |
+| 2 | `examples/use_case_5_ml_analysis.py` | variable-length feature vectors broke `np.array` | pad vectors to a common length | superseded by BUG-S |
+| 3 | `examples/use_case_5_ml_analysis.py` | header-based labelling ("look for `+1`") | position-based labels (first 76 positive) | superseded by BUG-S |
 
-## uc005_labeling_fix.patch
-**File**: `examples/use_case_5_ml_analysis.py:89-93`
-**Issue**: Incorrect labeling logic (looking for "+1" in headers)
-**Fix**: Changed to position-based labeling (first 76 sequences = positive)
-**Status**: ✅ Applied but underlying design issue remains
+> `patches/fix_uc005_path_issue.patch` was removed on 2026-10-12. It was not a
+> well-formed patch (no trailing newline, `git apply --check` -> "corrupt
+> patch at line 11") *and* it no longer applies, because the k-mer feature /
+> labelling path it edits was rewritten under BUG-S (`b28fb41`).
 
----
+## Issues from this log that are now resolved
 
-## Remaining Issues Not Patched
-
-### UC-005: Fundamental Design Issue
-**Problem**: The use case assumes `kmer-psp.py` produces binary classification data, but it actually:
-- Only processes positive sequences
-- Outputs k-mer enrichment scores as quality values
-- Does not create positive/negative labels
-
-**Recommendation**: Redesign UC-005 as unsupervised k-mer analysis rather than binary classification
-
-### UC-004: Missing System Dependencies
-**Problem**: `rsvg-convert` and potentially `ImageMagick` not installed
-**Fix Required**: System-level package installation
-```bash
-sudo apt-get install librsvg2-bin imagemagick
-```
-
-### UC-003: Low Detection Rates
-**Problem**: Motif scanning finds no sequences above threshold
-**Potential Fixes**:
-- Lower threshold (currently 0.5)
-- Wait for complete model training
-- Use different test sequences
-
----
-
-## Files Modified
-- `examples/use_case_5_ml_analysis.py` - Multiple fixes applied
-- `patches/fix_uc005_path_issue.patch` - Documentation of first fix
+- **UC-005 fundamental design issue** — RESOLVED (`b28fb41`, BUG-S).
+  The ML tools no longer feed a single file to `kmer-psp.py`. Features are fixed-length k-mer frequencies
+  (84 dims: k = 1..3 over A/C/G/U) and labels come from the positive/negative
+  files. Real data: AUC 0.35 → 0.78 (`scripts/ml_analysis.py`), 0.85
+  (`use_case_5`), 0.97 (MCP `analyze_sequences_ml`).
+- **UC-004 missing system dependencies** — RESOLVED (2026-10-11).
+  `librsvg2-bin` + `imagemagick` installed (plus `pkg-config` /
+  `libfreetype6-dev` and an ImageMagick EPS coder policy change);
+  `use_case_4_visualization.py` now emits `prf.png` **and** `rss.png`.
+- **UC-003 low detection rates** — NOT a scanner bug. The original note came
+  from an under-trained model. With the full default pipeline
+  (`results/pipeline_full/`, max-iter 300 x 2 folds + refine) scanning finds
+  63/76 sequences at threshold 0.8 (mean existence probability 0.889).
