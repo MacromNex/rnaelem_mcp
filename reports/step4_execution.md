@@ -1,3 +1,12 @@
+> **Historical snapshot.** This file records the original authoring run and is
+> kept for traceability; it is *not* a description of the current code. Known
+> drift since it was written: the `include_metadata` /
+> `include_intermediate_files` / `cv_folds` config keys were removed (nothing
+> read them), `motif_scanning.py --format` accepts only json/csv, and
+> `step7_integration*` contains the original author's machine paths. See
+> `README.md`, `scripts/README.md` and
+> `review report/rnaelem-mcp-handoff-v0.1.0.md` for the current state.
+
 # Step 4: Execution Results Report
 
 ## Execution Information
