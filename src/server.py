@@ -482,12 +482,15 @@ def validate_input_files(
             # Basic FASTA validation
             with open(file_path) as f:
                 content = f.read()
-                seq_count = content.count('>')
-                result.update({
-                    "sequence_count": seq_count,
-                    "total_chars": len(content),
-                    "has_sequences": seq_count > 0
-                })
+            seq_count = content.count('>')
+            result.update({
+                "sequence_count": seq_count,
+                "total_chars": len(content),
+                "has_sequences": seq_count > 0
+            })
+            if seq_count == 0:
+                result["status"] = "error"
+                result["error"] = "Not a FASTA file: no '>' sequence records found"
 
         elif file_type == "pattern":
             # Pattern file validation. A pattern file may hold a single
@@ -497,19 +500,29 @@ def validate_input_files(
                 content = f.read().strip()
             patterns = [line.strip() for line in content.splitlines() if line.strip()]
             allowed = set("().&*")
+            is_valid = bool(patterns) and all(set(p) <= allowed for p in patterns)
             result.update({
                 "pattern_content": content,
-                "is_valid_pattern": bool(patterns) and all(set(p) <= allowed for p in patterns),
+                "is_valid_pattern": is_valid,
                 "pattern_length": len(content),
                 "pattern_count": len(patterns)
             })
+            if not is_valid:
+                result["status"] = "error"
+                result["error"] = (
+                    "Invalid pattern: expected dot-bracket notation over "
+                    "().&* in one or more lines")
 
         elif file_type == "model":
             # Model file validation (basic existence check)
+            is_model = file_path.suffix == ".model"
             result.update({
-                "is_model_file": file_path.suffix == ".model",
+                "is_model_file": is_model,
                 "model_exists": True
             })
+            if not is_model:
+                result["status"] = "error"
+                result["error"] = f"Not a model file (expected a .model suffix): {file_path.name}"
 
         return result
 
