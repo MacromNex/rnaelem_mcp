@@ -160,39 +160,51 @@ class JobManager:
         thread.start()
 
     def _collect_job_results(self, job_id: str, job_dir: Path, args: Dict):
-        """Collect results from completed job."""
-        # Look for output files in various locations
+        """Collect JSON results and produced files from a completed job.
+
+        The submit tools pass their destination as ``output`` (a file or a
+        directory), ``output_dir`` or ``outdir`` -- all three are inspected, so
+        a job that really produced artifacts is reported as such instead of
+        falling through to the empty "job_directory only" fallback.
+        """
         output_locations = [
             job_dir / "output.json",
             job_dir / "result.json",
-            job_dir / "results.json"
+            job_dir / "results.json",
         ]
+        produced_files = set()
 
-        # If output_dir was specified, also check there
-        if "output_dir" in args:
-            output_dir = Path(args["output_dir"])
-            output_locations.extend([
-                output_dir / "output.json",
-                output_dir / "result.json",
-                output_dir / "results.json"
-            ])
+        for key in ("output_dir", "outdir", "output"):
+            value = args.get(key)
+            if not isinstance(value, str) or not value:
+                continue
+            path = Path(value)
+            if path.suffix == ".json":
+                output_locations.append(path)
+                if path.exists():
+                    produced_files.add(path.name)
+            elif path.is_dir():
+                output_locations.extend(sorted(path.glob("*.json")))
+                produced_files.update(p.name for p in path.iterdir() if p.is_file())
+            elif path.exists():
+                produced_files.add(path.name)
 
-        # Collect any files that exist
         result_files = {}
         for output_file in output_locations:
-            if output_file.exists():
-                try:
-                    with open(output_file) as f:
-                        result_files[output_file.name] = json.load(f)
-                except json.JSONDecodeError:
-                    # If not JSON, store as text
-                    with open(output_file) as f:
-                        result_files[output_file.name] = f.read()
+            if not output_file.exists() or not output_file.is_file():
+                continue
+            try:
+                with open(output_file) as f:
+                    result_files[output_file.name] = json.load(f)
+            except (json.JSONDecodeError, OSError):
+                continue
 
-        # Save collected results
+        if produced_files:
+            result_files["output_files"] = sorted(produced_files)
+
         if result_files:
             results_file = job_dir / "collected_results.json"
-            with open(results_file, 'w') as f:
+            with open(results_file, "w") as f:
                 json.dump(result_files, f, indent=2)
 
     def get_job_status(self, job_id: str) -> Dict[str, Any]:
@@ -224,6 +236,7 @@ class JobManager:
         if metadata["status"] != JobStatus.COMPLETED.value:
             return {
                 "status": "error",
+                "result_available": False,
                 "error": f"Job not completed. Current status: {metadata['status']}"
             }
 
@@ -235,7 +248,7 @@ class JobManager:
         if collected_results.exists():
             with open(collected_results) as f:
                 result = json.load(f)
-            return {"status": "success", "result": result}
+            return {"status": "success", "result_available": True, "result": result}
 
         # Fallback to checking common output files
         output_files = [
@@ -248,13 +261,16 @@ class JobManager:
                 try:
                     with open(output_file) as f:
                         result = json.load(f)
-                    return {"status": "success", "result": result}
+                    return {"status": "success", "result_available": True, "result": result}
                 except json.JSONDecodeError:
                     continue
 
-        # If no structured output, return job directory contents
+        # If no structured output, return job directory contents. The
+        # result_available flag lets callers distinguish "the job ran" from
+        # "there is a real result payload" (R11).
         return {
             "status": "success",
+            "result_available": False,
             "result": {
                 "job_directory": str(job_dir),
                 "output_files": [f.name for f in job_dir.iterdir() if f.is_file()]
@@ -262,7 +278,10 @@ class JobManager:
         }
 
     def get_job_log(self, job_id: str, tail: int = 50) -> Dict[str, Any]:
-        """Get log output from a job."""
+        """Get log output from a job (tail=0 returns every line)."""
+        if tail is not None and tail < 0:
+            return {"status": "error", "error": f"tail must be >= 0, got {tail}"}
+
         job_dir = self.jobs_dir / job_id
         log_file = job_dir / "job.log"
 
