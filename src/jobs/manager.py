@@ -215,8 +215,13 @@ class JobManager:
 
         if result_files:
             results_file = job_dir / "collected_results.json"
-            with open(results_file, "w") as f:
+            tmp_file = results_file.with_name(
+                f"{results_file.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+            with open(tmp_file, "w") as f:
                 json.dump(result_files, f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_file, results_file)
 
     def get_job_status(self, job_id: str) -> Dict[str, Any]:
         """Get status of a submitted job."""
@@ -254,12 +259,15 @@ class JobManager:
         # Load output - try multiple sources
         job_dir = self.jobs_dir / job_id
 
-        # First try collected results
+        # First try collected results (tolerate a truncated/partial file)
         collected_results = job_dir / "collected_results.json"
         if collected_results.exists():
-            with open(collected_results) as f:
-                result = json.load(f)
-            return {"status": "success", "result_available": True, "result": result}
+            try:
+                with open(collected_results) as f:
+                    result = json.load(f)
+                return {"status": "success", "result_available": True, "result": result}
+            except (json.JSONDecodeError, OSError):
+                pass
 
         # Fallback to checking common output files
         output_files = [
@@ -333,6 +341,9 @@ class JobManager:
     def list_jobs(self, status: Optional[str] = None) -> Dict[str, Any]:
         """List all jobs, optionally filtered by status."""
         jobs = []
+        if not self.jobs_dir.exists():
+            # The directory can be removed while the server is running.
+            return {"status": "success", "jobs": jobs, "total": 0}
         for job_dir in self.jobs_dir.iterdir():
             if job_dir.is_dir():
                 metadata = self._load_metadata(job_dir.name)
