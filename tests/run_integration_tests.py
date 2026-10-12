@@ -2,13 +2,12 @@
 """Automated integration test runner for RNAelem MCP server."""
 
 import json
-import subprocess
 import asyncio
 import time
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))

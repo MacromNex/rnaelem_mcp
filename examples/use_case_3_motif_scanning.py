@@ -17,12 +17,10 @@ Example:
     python examples/use_case_3_motif_scanning.py --sequences examples/data/positive.fa --model elem_simple_out/model-1/train.model
 """
 
-import os
 import sys
 import subprocess
 import argparse
 from pathlib import Path
-import tempfile
 
 def run_command(cmd, description=""):
     """Run a command and handle errors."""

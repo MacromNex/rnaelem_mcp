@@ -16,7 +16,6 @@ Example:
     python examples/use_case_1_simple_pipeline.py --input examples/data/positive.fa --pattern examples/data/simple_pattern.txt
 """
 
-import os
 import sys
 import subprocess
 import argparse

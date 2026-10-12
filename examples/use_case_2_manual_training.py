@@ -18,7 +18,6 @@ Example:
     python examples/use_case_2_manual_training.py --input examples/data/positive.fa --pattern-list examples/data/pattern_list --max-patterns 5
 """
 
-import os
 import sys
 import subprocess
 import argparse

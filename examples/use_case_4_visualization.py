@@ -18,12 +18,10 @@ Example:
     python examples/use_case_4_visualization.py --model-dir elem_simple_out --output viz_out
 """
 
-import os
 import sys
 import subprocess
 import argparse
 from pathlib import Path
-import tempfile
 
 def run_command(cmd, description=""):
     """Run a command and handle errors."""
