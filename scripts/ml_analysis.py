@@ -311,23 +311,23 @@ def main():
 
     args = parser.parse_args()
 
-    # Load config if provided
-    config = {}
-    if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
-
-    # Apply only the CLI options the user actually set (--config wins otherwise).
-    config.update(cli_overrides(model_type=args.model_type,
-                                test_size=args.test_size,
-                                n_estimators=args.n_estimators,
-                                verbose=args.verbose))
-
-    positives = args.positive
-    negatives = args.negative or []
-
     # Run
     try:
+        # Load config if provided
+        config = {}
+        if args.config:
+            with open(args.config) as f:
+                config = json.load(f)
+
+        # Apply only the CLI options the user actually set (--config wins otherwise).
+        config.update(cli_overrides(model_type=args.model_type,
+                                    test_size=args.test_size,
+                                    n_estimators=args.n_estimators,
+                                    verbose=args.verbose))
+
+        positives = args.positive
+        negatives = args.negative or []
+
         # Batch mode: several positive datasets.
         if len(positives) > 1:
             outroot = Path(args.output)

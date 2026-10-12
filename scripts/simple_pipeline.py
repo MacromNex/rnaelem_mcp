@@ -210,18 +210,18 @@ def main():
 
     args = parser.parse_args()
 
-    # Load config if provided
-    config = {}
-    if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
-
-    # Apply only the CLI options the user actually set, so --config wins when
-    # no flag is given.
-    config.update(cli_overrides(force_overwrite=args.force, verbose=args.verbose))
-
     # Run
     try:
+        # Load config if provided
+        config = {}
+        if args.config:
+            with open(args.config) as f:
+                config = json.load(f)
+
+        # Apply only the CLI options the user actually set, so --config wins when
+        # no flag is given.
+        config.update(cli_overrides(force_overwrite=args.force, verbose=args.verbose))
+
         result = run_simple_pipeline(
             input_file=args.input,
             pattern_file=args.pattern,

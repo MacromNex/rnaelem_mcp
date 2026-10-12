@@ -256,22 +256,22 @@ def main():
     if args.outdir and args.output:
         parser.error("--outdir and --output are mutually exclusive")
 
-    # Load config if provided
-    config = {}
-    if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
-
-    # Apply only the CLI options the user actually set (--config wins otherwise).
-    config.update(cli_overrides(threshold=args.threshold,
-                                output_format=args.format,
-                                verbose=args.verbose))
-    output_format = args.format or config.get("output_format") or "json"
-
-    inputs = args.input
-
     # Run
     try:
+        # Load config if provided
+        config = {}
+        if args.config:
+            with open(args.config) as f:
+                config = json.load(f)
+
+        # Apply only the CLI options the user actually set (--config wins otherwise).
+        config.update(cli_overrides(threshold=args.threshold,
+                                    output_format=args.format,
+                                    verbose=args.verbose))
+        output_format = args.format or config.get("output_format") or "json"
+
+        inputs = args.input
+
         # Batch mode: explicit --outdir, or several inputs.
         if args.outdir or len(inputs) > 1:
             outdir = Path(args.outdir or args.output or "scan_out")
