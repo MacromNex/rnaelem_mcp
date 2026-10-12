@@ -41,7 +41,10 @@ RNAelem MCP provides both command-line scripts and MCP server integration for RN
 ├── examples/
 │   └── data/               # Demo data (tRNA sequences, patterns)
 ├── configs/                # Configuration files
-├── repo/                   # Original RNAelem repository
+├── tests/                  # pytest suite + integration runners
+├── patches/                # Historical Step-4 patch log
+├── repo/                   # Original RNAelem repository (git-ignored)
+├── results/                # Run outputs (git-ignored)
 └── reports/                # Setup and analysis reports
 ```
 
@@ -583,6 +586,13 @@ from src.server import mcp
 from src.jobs.manager import job_manager
 print('✅ All components imported successfully')
 "
+
+# Run the pytest suite (unit + contract + offline E2E with stubbed tools)
+./env/bin/python -m pytest tests/ -q
+
+# Run the self-contained integration runners
+python tests/basic_integration_test.py
+python tests/run_integration_tests.py
 ```
 
 ### Starting Dev Server
