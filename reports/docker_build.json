@@ -1,0 +1,28 @@
+{
+  "mcp_name": "rnaelem_mcp",
+  "image": "rnaelem_mcp:latest",
+  "image_size": "2.04GB",
+  "gpu": false,
+  "docker_args": [],
+  "docker_volumes": [],
+  "weights_baked": [],
+  "smoke_test": {
+    "initialize": "pass",
+    "tools_list": 14,
+    "sync_call": {
+      "tool": "scan_motifs",
+      "result": "pass",
+      "evidence": "\"statistics\": {\"total_sequences\": 76, \"sequences_with_motifs\": 0, \"threshold\": 0.5, \"mean_probability\": 0.2405, \"max_probability\": 0.3713} (model trained in the image with `elem pipeline -p examples/data/positive.fa -m simple_pattern.txt -i 3`, which also rendered prf.png/rss.png)"
+    },
+    "async_job": {
+      "tool": "submit_motif_scanning",
+      "result": "fail"
+    }
+  },
+  "known_issues": [
+    "src/server.py submit_* tools (lines ~230-430) pass \"verbose\": True and snake_case keys (output_format, model_type, test_size, n_estimators, force_overwrite) that src/jobs/manager.py:88 turns into `--verbose True --output_format json ...`; scripts declare --verbose as store_true and use different flag names, so every async job exits with code 2 (argparse error).",
+    "analyze_sequences_ml (src/server.py:166) returns the sklearn RandomForestClassifier object inside the result: FastMCP fails with 'Unable to serialize unknown type: RandomForestClassifier' (the analysis itself runs and writes metrics.json). Without output_dir it fails with 'expected str, bytes or os.PathLike object, not NoneType' because run_ml_analysis requires it.",
+    "No trained model ships with the MCP: results/uc_00*/.../train.model files are empty/incomplete ('motif file broken'), so scan_motifs needs a model from submit_motif_discovery (30-60 min) or `elem pipeline`."
+  ],
+  "status": "success"
+}
